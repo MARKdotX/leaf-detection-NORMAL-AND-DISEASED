@@ -1,93 +1,251 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Leaf Disease Detection</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Leaf Detection</title>
 
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
 
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: Arial;
+            font-family: Arial, sans-serif;
+            background: #f0f7f1;
+            color: #203b2a;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #14532d, #26934f);
+            color: white;
+            padding: 35px 20px;
             text-align: center;
-            padding: 30px;
+        }
+
+        header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #d9f5df;
+            font-size: 15px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 18px;
+            padding: 28px;
+            margin-bottom: 22px;
+            box-shadow: 0 5px 22px rgba(0,0,0,0.06);
+            text-align: center;
+        }
+
+        .card h2 {
+            color: #176b39;
+            margin-bottom: 18px;
+        }
+
+        #webcam {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
         }
 
         canvas {
-            margin: 20px;
-            border-radius: 10px;
+            width: 100%;
+            max-width: 350px;
+            height: auto;
+            border-radius: 15px;
+            border: 4px solid #d7efdc;
         }
 
         #result {
-            font-size: 22px;
+            font-size: 25px;
             font-weight: bold;
+            color: #176b39;
+            margin: 15px 0;
+        }
+
+        #predictions {
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .prediction-item {
+            background: #eff8f0;
+            padding: 13px;
+            border-radius: 10px;
+            margin: 9px 0;
+            font-size: 14px;
+        }
+
+        .bar {
+            height: 8px;
+            background: #d6e9d9;
+            border-radius: 10px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: #26934f;
+            border-radius: 10px;
+        }
+
+        #status {
+            color: #777;
+            font-size: 14px;
+            margin-top: 12px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #66806d;
+            font-size: 13px;
+        }
+
+        @media(max-width: 600px) {
+            header h1 {
+                font-size: 25px;
+            }
+
+            .card {
+                padding: 20px;
+            }
         }
     </style>
 </head>
 
 <body>
 
-    <h1>Leaf Disease Detection</h1>
+<header>
+    <h1>🌿 AI Leaf Detection</h1>
+    <p>Smart Plant Health Monitoring System</p>
+</header>
 
-    <div id="webcam"></div>
+<div class="container">
 
-    <h2 id="result">Loading Model...</h2>
+    <div class="card">
+        <h2>📷 Live Leaf Scanner</h2>
 
-    <div id="predictions"></div>
+        <div id="webcam"></div>
 
-    <script>
+        <p id="status">Loading AI model...</p>
+    </div>
 
-        const MODEL_URL = "./";
+    <div class="card">
+        <h2>🔍 Detection Result</h2>
 
-        let model;
-        let webcam;
+        <div id="result">Please wait...</div>
 
-        async function start() {
+        <p>AI-powered leaf classification</p>
 
-            model = await tmImage.load(
-                MODEL_URL + "model.json",
-                MODEL_URL + "metadata.json"
-            );
+        <div id="predictions"></div>
+    </div>
 
-            webcam = new tmImage.Webcam(300, 300, true);
+</div>
 
-            await webcam.setup();
-            await webcam.play();
+<footer>
+    AI Leaf Detection System | Smart Agriculture Project 🌱
+</footer>
 
-            document.getElementById("webcam")
-                .appendChild(webcam.canvas);
+<script>
 
-            document.getElementById("result").innerText =
-                "Model Loaded Successfully!";
+    const MODEL_URL = "./";
 
-            window.requestAnimationFrame(loop);
-        }
+    let model;
+    let webcam;
 
-        async function loop() {
+    async function start() {
 
-            webcam.update();
+        model = await tmImage.load(
+            MODEL_URL + "model.json",
+            MODEL_URL + "metadata.json"
+        );
 
-            const predictions = await model.predict(webcam.canvas);
+        webcam = new tmImage.Webcam(350, 350, true);
 
-            let best = predictions.reduce((a, b) =>
-                a.probability > b.probability ? a : b
-            );
+        await webcam.setup();
+        await webcam.play();
 
-            document.getElementById("result").innerText =
-                best.className + " : " +
-                (best.probability * 100).toFixed(2) + "%";
+        document.getElementById("webcam")
+            .appendChild(webcam.canvas);
 
-            window.requestAnimationFrame(loop);
-        }
+        document.getElementById("status").innerText =
+            "🟢 AI Model Running Successfully";
 
-        start().catch(error => {
-            document.getElementById("result").innerText =
-                "Error loading model: " + error.message;
-            console.error(error);
+        window.requestAnimationFrame(loop);
+    }
+
+    async function loop() {
+
+        webcam.update();
+
+        const predictions = await model.predict(webcam.canvas);
+
+        let best = predictions.reduce((a, b) =>
+            a.probability > b.probability ? a : b
+        );
+
+        document.getElementById("result").innerText =
+            best.className + " (" +
+            (best.probability * 100).toFixed(2) + "%)";
+
+        let html = "";
+
+        predictions.forEach(p => {
+
+            let percentage = (p.probability * 100).toFixed(2);
+
+            html += `
+                <div class="prediction-item">
+                    <strong>${p.className}</strong>
+                    <span style="float:right">${percentage}%</span>
+
+                    <div class="bar">
+                        <div class="bar-fill"
+                            style="width:${percentage}%">
+                        </div>
+                    </div>
+                </div>
+            `;
+
         });
 
-    </script>
+        document.getElementById("predictions").innerHTML = html;
+
+        window.requestAnimationFrame(loop);
+    }
+
+    start().catch(error => {
+
+        document.getElementById("status").innerText =
+            "❌ Error: " + error.message;
+
+        console.error(error);
+
+    });
+
+</script>
 
 </body>
 </html>

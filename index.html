@@ -2,25 +2,48 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>AI Model Renderer</title>
+    <title>Leaf Disease Detection</title>
 
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            padding: 30px;
+        }
+
+        canvas {
+            margin: 20px;
+            border-radius: 10px;
+        }
+
+        #result {
+            font-size: 22px;
+            font-weight: bold;
+        }
+    </style>
 </head>
 
 <body>
 
-    <h2>Teachable Machine Model</h2>
+    <h1>Leaf Disease Detection</h1>
 
-    <div id="webcam-container"></div>
-    <div id="label-container"></div>
+    <div id="webcam"></div>
+
+    <h2 id="result">Loading Model...</h2>
+
+    <div id="predictions"></div>
 
     <script>
+
         const MODEL_URL = "./";
 
-        let model, webcam, labelContainer;
+        let model;
+        let webcam;
 
-        async function init() {
+        async function start() {
 
             model = await tmImage.load(
                 MODEL_URL + "model.json",
@@ -32,37 +55,38 @@
             await webcam.setup();
             await webcam.play();
 
-            window.requestAnimationFrame(loop);
-
-            document.getElementById("webcam-container")
+            document.getElementById("webcam")
                 .appendChild(webcam.canvas);
 
-            labelContainer = document.getElementById("label-container");
+            document.getElementById("result").innerText =
+                "Model Loaded Successfully!";
 
-            for (let i = 0; i < model.getTotalClasses(); i++) {
-                labelContainer.appendChild(document.createElement("div"));
-            }
+            window.requestAnimationFrame(loop);
         }
 
         async function loop() {
-            webcam.update();
-            await predict();
-            window.requestAnimationFrame(loop);
-        }
 
-        async function predict() {
+            webcam.update();
 
             const predictions = await model.predict(webcam.canvas);
 
-            for (let i = 0; i < predictions.length; i++) {
+            let best = predictions.reduce((a, b) =>
+                a.probability > b.probability ? a : b
+            );
 
-                labelContainer.childNodes[i].innerHTML =
-                    predictions[i].className + ": " +
-                    (predictions[i].probability * 100).toFixed(2) + "%";
-            }
+            document.getElementById("result").innerText =
+                best.className + " : " +
+                (best.probability * 100).toFixed(2) + "%";
+
+            window.requestAnimationFrame(loop);
         }
 
-        init();
+        start().catch(error => {
+            document.getElementById("result").innerText =
+                "Error loading model: " + error.message;
+            console.error(error);
+        });
+
     </script>
 
 </body>

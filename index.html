@@ -1,14 +1,17 @@
-```html
+
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Leaf Detection Model</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+    <title>AI Model Renderer</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
 </head>
 
 <body>
-    <h1>My Teachable Machine Model</h1>
+
+    <h2>Teachable Machine Model</h2>
+
     <div id="webcam-container"></div>
     <div id="label-container"></div>
 
@@ -18,14 +21,18 @@
         let model, webcam, labelContainer;
 
         async function init() {
+
             model = await tmImage.load(
                 MODEL_URL + "model.json",
                 MODEL_URL + "metadata.json"
             );
 
             webcam = new tmImage.Webcam(300, 300, true);
+
             await webcam.setup();
             await webcam.play();
+
+            window.requestAnimationFrame(loop);
 
             document.getElementById("webcam-container")
                 .appendChild(webcam.canvas);
@@ -35,25 +42,28 @@
             for (let i = 0; i < model.getTotalClasses(); i++) {
                 labelContainer.appendChild(document.createElement("div"));
             }
-
-            window.requestAnimationFrame(loop);
         }
 
         async function loop() {
             webcam.update();
-            await model.predict(webcam.canvas).then(predictions => {
-                for (let i = 0; i < predictions.length; i++) {
-                    labelContainer.childNodes[i].innerHTML =
-                        predictions[i].className + ": " +
-                        (predictions[i].probability * 100).toFixed(2) + "%";
-                }
-            });
-
+            await predict();
             window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+
+            const predictions = await model.predict(webcam.canvas);
+
+            for (let i = 0; i < predictions.length; i++) {
+
+                labelContainer.childNodes[i].innerHTML =
+                    predictions[i].className + ": " +
+                    (predictions[i].probability * 100).toFixed(2) + "%";
+            }
         }
 
         init();
     </script>
+
 </body>
 </html>
-```
